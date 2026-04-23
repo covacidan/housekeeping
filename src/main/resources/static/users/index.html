@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ── Login ── */
+    #login-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .login-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+      padding: 40px;
+      width: 360px;
+    }
+
+    .login-card h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .login-card p { color: #64748b; font-size: .875rem; margin-bottom: 28px; }
+
+    /* ── App shell ── */
+    #app-section { display: none; }
+
+    header {
+      background: #1e293b;
+      color: #fff;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.125rem; font-weight: 600; }
+
+    .main { padding: 32px; max-width: 1100px; margin: 0 auto; }
+
+    /* ── Cards / panels ── */
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 8px rgba(0,0,0,.06);
+      padding: 28px 32px;
+      margin-bottom: 28px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .card-header h2 { font-size: 1.1rem; font-weight: 600; }
+
+    /* ── Form fields ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label { font-size: .8125rem; font-weight: 500; color: #475569; }
+
+    input, select {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: .9rem;
+      color: #1e293b;
+      transition: border-color .15s;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      font-size: .875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .15s, background .15s;
+    }
+
+    .btn:hover { opacity: .88; }
+
+    .btn-primary { background: #6366f1; color: #fff; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-danger  { background: #ef4444; color: #fff; }
+    .btn-ghost   { background: transparent; color: #64748b; border: 1px solid #cbd5e1; }
+    .btn-sm      { padding: 5px 12px; font-size: .8125rem; }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      justify-content: flex-end;
+    }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      font-size: .8rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding: 10px 14px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: .9rem;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+
+    .badge-admin { background: #ede9fe; color: #7c3aed; }
+    .badge-user  { background: #dbeafe; color: #1d4ed8; }
+
+    .actions { display: flex; gap: 8px; }
+
+    /* ── Alerts ── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: .875rem;
+      margin-bottom: 20px;
+    }
+
+    .alert-error   { background: #fee2e2; color: #b91c1c; }
+    .alert-success { background: #d1fae5; color: #065f46; }
+
+    #login-error { display: none; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      color: #94a3b8;
+      padding: 40px 0;
+      font-size: .9rem;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid #e2e8f0;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<section id="login-section">
+  <div class="login-card">
+    <h1>User Management</h1>
+    <p>Sign in with your admin credentials to continue.</p>
+
+    <div id="login-error" class="alert alert-error"></div>
+
+    <form id="login-form">
+      <div class="form-group" style="margin-bottom:14px">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" placeholder="admin@example.com" required />
+      </div>
+      <div class="form-group" style="margin-bottom:24px">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" placeholder="••••••••" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center" id="login-btn">
+        Sign in
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app-section">
+  <header>
+    <h1>User Management &mdash; Admin Panel</h1>
+    <button class="btn btn-ghost btn-sm" id="logout-btn" style="color:#cbd5e1;border-color:#475569">Sign out</button>
+  </header>
+
+  <main class="main">
+
+    <!-- Add / Edit form -->
+    <div class="card" id="form-card">
+      <div class="card-header">
+        <h2 id="form-title">Add New User</h2>
+      </div>
+
+      <div id="form-alert" class="alert" style="display:none"></div>
+
+      <form id="user-form">
+        <input type="hidden" id="user-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="user-name">Name</label>
+            <input id="user-name" type="text" placeholder="Full name" required />
+          </div>
+          <div class="form-group">
+            <label for="user-email">Email</label>
+            <input id="user-email" type="email" placeholder="user@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="user-password" id="password-label">Password</label>
+            <input id="user-password" type="password" placeholder="••••••••" />
+          </div>
+          <div class="form-group">
+            <label for="user-role">Role</label>
+            <select id="user-role" required>
+              <option value="USER">User</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancel-btn" style="display:none">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn">Add User</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Users table -->
+    <div class="card">
+      <div class="card-header">
+        <h2>All Users</h2>
+        <button class="btn btn-ghost btn-sm" id="refresh-btn">Refresh</button>
+      </div>
+
+      <div id="table-alert" class="alert" style="display:none"></div>
+
+      <div id="table-container">
+        <div class="empty"><span class="spinner"></span> Loading users…</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API = '/housekeeping/users';
+  let credentials = ''; // base64 Basic auth token
+
+  // ── Helpers ──────────────────────────────────────────────────
+  function authHeaders() {
+    return {
+      'Authorization': 'Basic ' + credentials,
+      'Content-Type': 'application/json'
+    };
+  }
+
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(API + path, {
+      headers: authHeaders(),
+      ...options
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw Object.assign(new Error(text || res.statusText), { status: res.status });
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  function showAlert(el, msg, type = 'error') {
+    el.className = 'alert alert-' + type;
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideAlert(el) { el.style.display = 'none'; }
+
+  // ── Login ─────────────────────────────────────────────────────
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const errEl    = document.getElementById('login-error');
+    const btn      = document.getElementById('login-btn');
+
+    credentials = btoa(email + ':' + password);
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    hideAlert(errEl);
+
+    try {
+      await apiFetch('/all');
+      document.getElementById('login-section').style.display = 'none';
+      document.getElementById('app-section').style.display   = 'block';
+      loadUsers();
+    } catch (err) {
+      credentials = '';
+      const msg = err.status === 401 || err.status === 403
+        ? 'Invalid credentials or insufficient permissions. Admin role required.'
+        : 'Could not connect to the server. Please try again.';
+      showAlert(errEl, msg);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+    }
+  });
+
+  // ── Logout ────────────────────────────────────────────────────
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    credentials = '';
+    document.getElementById('login-email').value    = '';
+    document.getElementById('login-password').value = '';
+    document.getElementById('login-section').style.display = 'flex';
+    document.getElementById('app-section').style.display   = 'none';
+    resetForm();
+  });
+
+  // ── Load users ────────────────────────────────────────────────
+  async function loadUsers() {
+    const container = document.getElementById('table-container');
+    const alertEl   = document.getElementById('table-alert');
+    hideAlert(alertEl);
+    container.innerHTML = '<div class="empty"><span class="spinner"></span> Loading…</div>';
+
+    try {
+      const users = await apiFetch('/all');
+      renderTable(users, container);
+    } catch (err) {
+      showAlert(alertEl, 'Failed to load users: ' + err.message);
+      container.innerHTML = '';
+    }
+  }
+
+  function renderTable(users, container) {
+    if (!users || users.length === 0) {
+      container.innerHTML = '<div class="empty">No users found. Add one above.</div>';
+      return;
+    }
+
+    const rows = users.map(u => `
+      <tr>
+        <td>${esc(u.id)}</td>
+        <td>${esc(u.name)}</td>
+        <td>${esc(u.email)}</td>
+        <td><span class="badge ${u.role === 'ADMIN' ? 'badge-admin' : 'badge-user'}">${esc(u.role)}</span></td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" onclick="editUser(${u.id}, '${esc(u.name)}', '${esc(u.email)}', '${esc(u.role)}')">Edit</button>
+            <button class="btn btn-danger  btn-sm" onclick="deleteUser(${u.id}, '${esc(u.name)}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function esc(val) {
+    return String(val ?? '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  // ── Add / Edit form ───────────────────────────────────────────
+  function resetForm() {
+    document.getElementById('user-form').reset();
+    document.getElementById('user-id').value = '';
+    document.getElementById('form-title').textContent  = 'Add New User';
+    document.getElementById('submit-btn').textContent  = 'Add User';
+    document.getElementById('submit-btn').className    = 'btn btn-primary';
+    document.getElementById('cancel-btn').style.display = 'none';
+    document.getElementById('password-label').textContent = 'Password';
+    document.getElementById('user-password').required = true;
+    hideAlert(document.getElementById('form-alert'));
+  }
+
+  function editUser(id, name, email, role) {
+    document.getElementById('user-id').value         = id;
+    document.getElementById('user-name').value       = name;
+    document.getElementById('user-email').value      = email;
+    document.getElementById('user-password').value   = '';
+    document.getElementById('user-role').value       = role;
+    document.getElementById('form-title').textContent = 'Edit User';
+    document.getElementById('submit-btn').textContent = 'Save Changes';
+    document.getElementById('submit-btn').className   = 'btn btn-success';
+    document.getElementById('cancel-btn').style.display = 'inline-flex';
+    document.getElementById('password-label').textContent = 'New Password (leave blank to keep current)';
+    document.getElementById('user-password').required = false;
+    document.getElementById('form-card').scrollIntoView({ behavior: 'smooth' });
+    hideAlert(document.getElementById('form-alert'));
+  }
+
+  document.getElementById('cancel-btn').addEventListener('click', resetForm);
+
+  document.getElementById('user-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertEl = document.getElementById('form-alert');
+    const btn     = document.getElementById('submit-btn');
+    hideAlert(alertEl);
+
+    const id       = document.getElementById('user-id').value;
+    const payload  = {
+      name:     document.getElementById('user-name').value.trim(),
+      email:    document.getElementById('user-email').value.trim(),
+      password: document.getElementById('user-password').value,
+      role:     document.getElementById('user-role').value
+    };
+
+    const isEdit  = !!id;
+    const origTxt = btn.textContent;
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      if (isEdit) {
+        await apiFetch('/update/' + id, { method: 'PUT', body: JSON.stringify(payload) });
+        showAlert(alertEl, 'User updated successfully.', 'success');
+      } else {
+        await apiFetch('/add', { method: 'POST', body: JSON.stringify(payload) });
+        showAlert(alertEl, 'User created successfully.', 'success');
+      }
+      resetForm();
+      if (isEdit) showAlert(alertEl, 'User updated successfully.', 'success');
+      loadUsers();
+    } catch (err) {
+      showAlert(alertEl, 'Error: ' + (err.message || 'Unknown error'));
+    } finally {
+      btn.disabled    = false;
+      btn.textContent = origTxt;
+    }
+  });
+
+  // ── Delete ────────────────────────────────────────────────────
+  async function deleteUser(id, name) {
+    if (!confirm('Delete user "' + name + '"? This cannot be undone.')) return;
+    const alertEl = document.getElementById('table-alert');
+    try {
+      await apiFetch('/delete/' + id, { method: 'DELETE' });
+      showAlert(alertEl, 'User "' + name + '" deleted.', 'success');
+      loadUsers();
+    } catch (err) {
+      showAlert(alertEl, 'Failed to delete user: ' + err.message);
+    }
+  }
+
+  // ── Refresh button ────────────────────────────────────────────
+  document.getElementById('refresh-btn').addEventListener('click', loadUsers);
+</script>
+</body>
+</html>
